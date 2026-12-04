@@ -4,6 +4,7 @@
  * - Returns 403 when user lacks EDIT_ARTIFACT right
  * - Returns { artifacts: [], type: '', linkType: '' } when params are absent
  * - Returns { artifacts: [], type: '', linkType: '' } when type is not a valid artifact type
+ * - Preserves a valid artifact type when no link type has been selected yet
  * - Returns { artifacts: [], type: '', linkType: '' } when linkType is not valid for the given type
  * - Returns { artifacts, type, linkType } populated from LinkDB when params are valid
  */
@@ -61,6 +62,13 @@ describe('bulk-link load — absent or invalid params', () => {
         const result = await load(makeEvent());
 
         expect(result).toEqual({ artifacts: [], type: '', linkType: '' });
+        expect(LinkDB.getArtifactsMissingLink).not.toHaveBeenCalled();
+    });
+
+    it('preserves a recognised type when linkType is empty', async () => {
+        const result = await load(makeEvent({ type: 'game', linkType: '' }));
+
+        expect(result).toEqual({ artifacts: [], type: 'game', linkType: '' });
         expect(LinkDB.getArtifactsMissingLink).not.toHaveBeenCalled();
     });
 

@@ -102,3 +102,50 @@ describe('Letterboxd.getRating', () => {
         await expect(Letterboxd.getRating('some-film')).resolves.toBeNull();
     });
 });
+
+describe('Letterboxd.searchMovie', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('finds film results without depending on Letterboxd’s frame class', async () => {
+        const { mockPage, mockBrowser } = makeMockBrowser('film');
+        mockPage.evaluate.mockResolvedValue([
+            {
+                id: 'the-matrix',
+                name: 'The Matrix',
+                link: 'https://letterboxd.com/film/the-matrix/'
+            }
+        ]);
+
+        await expect(Letterboxd.searchMovie('The Matrix')).resolves.toEqual([
+            {
+                id: 'the-matrix',
+                name: 'The Matrix',
+                link: 'https://letterboxd.com/film/the-matrix/'
+            }
+        ]);
+
+        expect(mockPage.goto).toHaveBeenCalledWith(
+            'https://letterboxd.com/search/films/The%20Matrix/',
+            { timeout: 20000 }
+        );
+        expect(mockPage.waitForSelector).toHaveBeenCalledWith(
+            'a[href*="/film/"]',
+            { timeout: 10000 }
+        );
+        expect(mockBrowser.close).toHaveBeenCalled();
+    });
+
+    it('does not wait for film links when Letterboxd returns an error response', async () => {
+        const { mockPage } = makeMockBrowser('film');
+        mockPage.goto.mockResolvedValue({
+            ok: () => false,
+            status: () => 403
+        } as never);
+
+        await expect(Letterboxd.searchMovie('The Matrix')).resolves.toEqual([]);
+
+        expect(mockPage.waitForSelector).not.toHaveBeenCalled();
+    });
+});
