@@ -46,10 +46,20 @@ export class Letterboxd {
             browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
             const page = await browser.newPage();
             await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
-            await page.goto(`https://letterboxd.com/search/films/${encodeURIComponent(query)}/`, { timeout: 20000 });
-            await page.waitForSelector('a.frame[href*="/film/"]', { timeout: 10000 });
+            const response = await page.goto(`https://letterboxd.com/search/films/${encodeURIComponent(query)}/`, { timeout: 20000 });
+            if (response && !response.ok()) {
+                console.error(`Letterboxd search failed with HTTP ${response.status()}`);
+                return [];
+            }
+            try {
+                await page.waitForSelector('a[href*="/film/"]', { timeout: 10000 });
+            } catch (e) {
+                if (!(e instanceof Error && e.name === 'TimeoutError')) throw e;
+                console.error(`Letterboxd search returned no film links (HTTP ${response?.status() ?? 'unknown'})`);
+                return [];
+            }
             return await page.evaluate(() => {
-                const links = document.querySelectorAll<HTMLAnchorElement>('a.frame[href*="/film/"]');
+                const links = document.querySelectorAll<HTMLAnchorElement>('a[href*="/film/"]');
                 const seen = new Set<string>();
                 const results: { id: string; name: string; link: string }[] = [];
                 for (const a of links) {

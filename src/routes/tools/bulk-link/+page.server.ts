@@ -28,6 +28,10 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 
     const artifactType = type as ArtifactType;
     const validLinkTypes = getLinkTypesByArtifactType(artifactType);
+    if (!linkType) {
+        return { artifacts: [] as { id: number; title: string; year: number | null }[], type, linkType: '' };
+    }
+
     if (!validLinkTypes.some(lt => lt === linkType)) {
         return { artifacts: [] as { id: number; title: string; year: number | null }[], type: '', linkType: '' };
     }

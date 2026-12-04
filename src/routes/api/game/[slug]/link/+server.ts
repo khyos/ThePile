@@ -104,8 +104,8 @@ export async function PUT({ params, request, locals }: RequestEvent) {
                     const date = igdbGame.first_release_date ? new Date(igdbGame.first_release_date * 1000) : undefined;
                     const status = igdbGame.status !== undefined ? IGDB_STATUS[igdbGame.status] : undefined;
                     await GameDB.updateGame(gameId, igdbGame.name, date, status);
-                    await GameDB.updateAssignedGenres(gameId, igdbGame.genres);
-                    await GameDB.updatePlatforms(gameId, igdbGame.platforms);
+                    await GameDB.updateAssignedGenres(gameId, igdbGame.genres ?? []);
+                    await GameDB.updatePlatforms(gameId, igdbGame.platforms ?? []);
                     if (igdbGame.release_dates?.length) {
                         const releaseDates = igdbGame.release_dates
                             .filter(rd => rd.date !== undefined)
